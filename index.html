@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DesignReady Automation — Vee Technologies Assistant </title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --bg-1: #eff2f5; --bg-2: #020208; --panel:#2d2e11; --border:#23324f; --text:#fff; --muted:#01060e; --accent:#ed7a16; --accent-2:#fcfcfa; --bot:#4f4f4fac; --success:#4caf50; }
+  html,body{height:100%;font-family: "Segoe UI", Roboto, Arial; background: linear-gradient(180deg,var(--bg-1),var(--bg-2)); color:var(--text);}
+  .app{max-width:980px;margin:0 auto;height:100vh;display:flex;flex-direction:column;padding:18px;gap:14px;}
+  header.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:linear-gradient(90deg, rgba(229,10,10,0.1), rgba(71,5,238,0.1));border:1px solid var(--border);border-radius:14px;backdrop-filter:blur(10px)}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:grid;place-items:center;font-weight:800;color:#fff}
+  main.chat{flex:1;background:rgba(17,26,46,0.75);border:1px solid var(--border);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(10px)}
+  .messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth}
+  .msg{max-width:78%;padding:12px 15px;border-radius:14px;line-height:1.55;font-size:14.5px;white-space:pre-wrap;word-wrap:break-word}
+  .msg.user{align-self:flex-end;background:linear-gradient(135deg,#1f6feb,#2f88ff);color:#fff}
+  .msg.bot{align-self:flex-start;background:var(--bot);border:1px solid var(--border)}
+  .msg .images { margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; }
+  .msg .images img { max-width:220px; max-height:140px; border-radius:8px; border:1px solid rgba(255,255,255,0.06); cursor:pointer; }
+  form.composer{display:flex;gap:10px;padding:14px;border-top:1px solid var(--border);background:rgba(11,18,32,0.6)}
+  input[type="text"]{flex:1;background:#0d1628;border:1px solid var(--border);color:var(--text);padding:12px 14px;border-radius:12px}
+  button.send{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#0e0d0d;border:0;padding:0 18px;border-radius:12px;cursor:pointer}
+  .admin { display:flex; gap:8px; align-items:center; }
+  .admin button { background: transparent; border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:8px; cursor:pointer; }
+  .admin-panel{ padding:12px; border-top:1px solid var(--border); background:rgba(0,0,0,0.25); display:none; gap:8px; flex-direction:column; max-height:46vh; overflow:auto; }
+  .admin-panel.show{ display:flex; }
+  textarea { width:100%; min-height:90px; background:#071126; color:var(--text); border:1px solid var(--border); padding:8px; border-radius:8px; }
+  label { font-size:13px; opacity:0.9; margin-bottom:4px; display:block; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; padding: 12px 22px 0; }
+  .chip { background: rgba(79,195,247,0.10); border:1px solid rgba(79,195,247,0.30); color:var(--accent); padding:7px 12px; border-radius:999px; font-size:12.5px; cursor:pointer; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .thumb { width:86px; height:62px; position:relative; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.06); background:#0b1220; display:inline-grid; place-items:center; }
+  .thumb img { width:100%; height:100%; object-fit:cover; cursor:pointer; }
+  .thumb button { position:absolute; top:4px; right:4px; background:rgba(0,0,0,0.6); border:0; color:#fff; padding:3px 5px; border-radius:4px; cursor:pointer; font-size:11px; }
+  .kb-list { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .kb-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px; border-radius:8px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.02); transition: background 0.2s; }
+  .kb-item.selected { background:rgba(79,195,247,0.15); border:1px solid rgba(79,195,247,0.4); }
+  .kb-item .checkbox { margin-right:8px; }
+  .kb-item .meta { display:flex; gap:8px; align-items:center; flex:1; }
+  .kb-item .meta > div { flex:1; }
+  .kb-item small { color:var(--muted); font-size:12px; }
+  .kb-actions button { margin-left:6px; background:transparent; border:1px solid rgba(255,255,255,0.06); color:var(--text); padding:6px 8px; border-radius:6px; cursor:pointer; }
+  .note { font-size:12px; color:var(--muted); margin-top:6px; }
+  .kb-header { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .kb-header .select-all-label { font-size:12px; color:var(--muted); }
+  .selection-info { font-size:12px; color:var(--accent); margin-bottom:8px; }
+  footer{ text-align:center; font-size:12px; color:var(--muted); padding:4px 8px; }
+
+  /* image preview overlay */
+  .img-preview-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.8); display:flex; align-items:center; justify-content:center; z-index:2000;
+  }
+  .img-preview-wrap { position:relative; max-width:94vw; max-height:94vh; display:flex; align-items:center; justify-content:center; }
+  .img-preview-wrap img { max-width:100%; max-height:100%; border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,0.6); }
+  .img-preview-close { position:absolute; top:-10px; right:-10px; background:#111; border:1px solid rgba(255,255,255,0.08); color:#fff; padding:6px 10px; border-radius:8px; cursor:pointer; }
+  .img-preview-caption { color:#fff; font-size:13px; margin-top:8px; text-align:center; }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">DR</div>
+      <div>
+        <h1>DesignReady Automation</h1>
+        <p style="font-size:12px;color:var(--muted);margin-top:2px">Ask Anything. Learn Everything. Work Faster</p>
+      </div>
+    </div>
+
+    <div class="admin">
+      <div style="font-size:12px;color:var(--muted)"><span style="display:inline-block;width:8px;height:8px;background:var(--success);border-radius:50%;margin-right:6px"></span> Online</div>
+      <button id="toggle-admin">Admin</button>
+      <button id="export-kb">Export KB</button>
+      <label style="display:inline-block; margin:0"><input id="import-file" type="file" accept=".json" style="display:none" /> <button id="import-btn">Import</button></label>
+    </div>
+  </header>
+
+  <main class="chat">
+    <div class="messages" id="messages"></div>
+
+    <div class="chips" id="suggestions">
+      <!-- chips will be created dynamically -->
+    </div>
+
+    <form class="composer" id="composer" autocomplete="off">
+      <input id="input" type="text" placeholder="Ask DesignReady Automation anything about Vee Technologies..." />
+      <button class="send" type="submit">Send</button>
+    </form>
+
+    <div class="admin-panel" id="admin-panel">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <div style="flex:1">
+          <label>Keys (comma-separated)</label>
+          <input id="admin-keys" type="text" placeholder="e.g. ai, automation, rpa" />
+        </div>
+        <div style="width:220px;">
+          <label>Title</label>
+          <input id="admin-title" type="text" placeholder="Title for the KB entry" />
+        </div>
+      </div>
+
+      <div>
+        <label>Body (use bullets with • or *)</label>
+        <textarea id="admin-body" placeholder="Type text or paste images (Ctrl/Cmd+V)"></textarea>
+      </div>
+
+      <div>
+        <label>Attach images (optional) — JPG/PNG, paste or choose files</label>
+        <input id="admin-images" type="file" accept="image/*" multiple />
+        <div class="thumbs" id="thumbs"></div>
+        <div class="note" id="size-note">Images are stored as base64 in localStorage — large images may exceed browser storage limits. For many/large images use a server or IndexedDB.</div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button id="add-entry">Add entry</button>
+        <button id="save-changes" style="display:none">Save changes</button>
+        <button id="cancel-edit" style="display:none">Cancel</button>
+        <button id="delete-entry" style="display:none; margin-left:auto; background:rgba(255,80,80,0.06); border:1px solid rgba(255,80,80,0.2);">Delete entry</button>
+        <button id="bulk-delete" style="display:none; margin-left:auto; background:rgba(255,80,80,0.06); border:1px solid rgba(255,80,80,0.2);">Delete Selected</button>
+      </div>
+
+      <div style="margin-top:10px">
+        <label>Existing KB entries</label>
+        <div class="kb-header">
+          <label style="display:flex; align-items:center; gap:6px;">
+            <input id="select-all" type="checkbox" />
+            <span class="select-all-label">Select all</span>
+          </label>
+        </div>
+        <div class="selection-info" id="selection-info" style="display:none;"></div>
+        <div class="kb-list" id="kb-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>DesignReady Automation · Powered by Vee Technologies Knowledge Base</footer>
+</div>
+
+<!-- Image preview overlay (created on first use) -->
+<div id="image-preview-container" style="display:none;"></div>
+
+<script>
+/* Editable KB with paste/images and edit/delete support, plus BULK DELETE capability.
+   Added image preview on click (thumbnails and chat images).
+   Data persisted in localStorage under DESIGNREADY_KB_v1.
+*/
+
+const STORAGE_KEY = "DESIGNREADY_KB_v1";
+
+/* small default KB (keeps examples minimal; you can import full kb.json) */
+const SMALL_DEFAULT_KB = [
+  { keys:["what","vee technologies","about"], title:"About Vee Technologies", body:"Vee Technologies — short description.\n• Engineering\n• AEC\n• AI", images:[] },
+  { keys:["hello","hi"], title:"Greeting", body:"Hi — I'm DesignReady AI.", images:[] }
+];
+
+/* --- matching utilities --- */
+function normalize(s){ return (s||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim(); }
+function scoreEntry(query, entry) {
+  const q = normalize(query);
+  let score = 0;
+  for (const k of entry.keys) {
+    const kn = normalize(k);
+    if (!kn) continue;
+    if (q.includes(kn)) score += kn.split(" ").length * 3;
+    else { const parts = kn.split(" "); for (const p of parts) if (p.length>2 && q.includes(p)) score += 1; }
+  }
+  return score;
+}
+function findAnswer(query,kb){ let best=null, bestScore=0; for(const e of kb){ const s=scoreEntry(query,e); if(s>bestScore){bestScore=s;best=e;} } return (best && bestScore>=2)?best:null; }
+function formatBody(text){
+  const lines=(text||"").split("\n"); let html="", inList=false;
+  for(let line of lines){ const t=line.trim(); if(t.startsWith("• ")||t.startsWith("* ")){ if(!inList){html+="<ul>"; inList=true;} html+="<li>"+t.slice(2)+"</li>"; } else { if(inList){html+="</ul>"; inList=false;} if(t==="") html+="<br/>"; else html+="<div>"+line+"</div>"; } }
+  if(inList) html+="</ul>"; html = html.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>"); return html;
+}
+
+/* ---------- storage load/save ---------- */
+async function fetchKBFromJson(){
+  try {
+    const r = await fetch('./kb.json', {cache:"no-store"});
+    if(!r.ok) throw new Error("no kb.json");
+    const j = await r.json();
+    if(!Array.isArray(j)) throw new Error("kb.json should be array");
+    for(const e of j) if(!Array.isArray(e.images)) e.images=[];
+    return j;
+  } catch(err){ console.info("kb.json not loaded:", err.message); return null; }
+}
+async function loadKB(){
+  const s = localStorage.getItem(STORAGE_KEY);
+  if(s) {
+    try { return JSON.parse(s); } catch(e){ localStorage.removeItem(STORAGE_KEY); }
+  }
+  const fetched = await fetchKBFromJson();
+  if(fetched){ saveKB(fetched); return fetched; }
+  saveKB(SMALL_DEFAULT_KB);
+  return SMALL_DEFAULT_KB;
+}
+function saveKB(kb){ localStorage.setItem(STORAGE_KEY, JSON.stringify(kb)); }
+
+/* ---------- UI references ---------- */
+const messagesEl = document.getElementById("messages");
+const inputEl = document.getElementById("input");
+const formEl = document.getElementById("composer");
+const suggestionsEl = document.getElementById("suggestions");
+
+const adminPanel = document.getElementById("admin-panel");
+const toggleAdminBtn = document.getElementById("toggle-admin");
+const addEntryBtn = document.getElementById("add-entry");
+const saveChangesBtn = document.getElementById("save-changes");
+const cancelEditBtn = document.getElementById("cancel-edit");
+const deleteEntryBtn = document.getElementById("delete-entry");
+const bulkDeleteBtn = document.getElementById("bulk-delete");
+const selectAllCheckbox = document.getElementById("select-all");
+const selectionInfoEl = document.getElementById("selection-info");
+const exportBtn = document.getElementById("export-kb");
+const importBtn = document.getElementById("import-btn");
+const importFileInput = document.getElementById("import-file");
+
+const adminKeys = document.getElementById("admin-keys");
+const adminTitle = document.getElementById("admin-title");
+const adminBody = document.getElementById("admin-body");
+const adminImagesInput = document.getElementById("admin-images");
+const thumbsEl = document.getElementById("thumbs");
+const sizeNoteEl = document.getElementById("size-note");
+const kbListEl = document.getElementById("kb-list");
+
+let KB = [];
+let stagingImages = []; // images staged for current create/edit {name,dataUrl,size,type}
+let editingIndex = null; // null = creating new, otherwise index into KB
+let selectedIndices = new Set(); // indices of selected entries for bulk delete
+
+/* ---------- image preview utilities ---------- */
+function openImagePreview(dataUrl, name) {
+  let container = document.getElementById('image-preview-container');
+  container.innerHTML = ''; container.style.display = 'block';
+  const overlay = document.createElement('div'); overlay.className = 'img-preview-overlay';
+  overlay.tabIndex = -1;
+  const wrap = document.createElement('div'); wrap.className = 'img-preview-wrap';
+  const img = document.createElement('img'); img.src = dataUrl; img.alt = name || '';
+  const close = document.createElement('button'); close.className = 'img-preview-close'; close.textContent = 'Close';
+  const caption = document.createElement('div'); caption.className = 'img-preview-caption'; caption.textContent = name || '';
+  close.addEventListener('click', () => closePreview());
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closePreview(); });
+  document.addEventListener('keydown', previewEscHandler);
+  wrap.appendChild(img);
+  wrap.appendChild(close);
+  container.appendChild(overlay);
+  overlay.appendChild(wrap);
+  overlay.appendChild(caption);
+  function closePreview() {
+    document.removeEventListener('keydown', previewEscHandler);
+    container.innerHTML = ''; container.style.display = 'none';
+  }
+  function previewEscHandler(ev) {
+    if (ev.key === 'Escape') closePreview();
+  }
+}
+
+/* ---------- messaging UI ---------- */
+function addMessage(role, text, isHTML=false, images=[]){
+  const div=document.createElement("div"); div.className="msg "+role;
+  const who = role==="user" ? "You" : "DesignReady Automation";
+  div.innerHTML = `<div class="who">${who}</div>` + (isHTML ? text : `<div>${formatBody(text)}</div>`);
+  if(images && images.length){
+    const imgWrap = document.createElement("div"); imgWrap.className="images";
+    for(const im of images){
+      const img=document.createElement("img"); img.src=im.dataUrl; img.alt=im.name||"";
+      img.addEventListener('click', ()=> openImagePreview(im.dataUrl, im.name));
+      imgWrap.appendChild(img);
+    }
+    div.appendChild(imgWrap);
+  }
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+function addTyping(){ const d=document.createElement("div"); d.className="msg bot"; d.id="typing"; d.innerHTML=`<div class="who">DesignReady Automation</div><div class="typing"><span></span><span></span><span></span></div>`; messagesEl.appendChild(d); messagesEl.scrollTop = messagesEl.scrollHeight; }
+function removeTyping(){ const t=document.getElementById("typing"); if(t) t.remove(); }
+
+/* ---------- suggestions / search ---------- */
+function renderChips(kb){
+  suggestionsEl.innerHTML="";
+  const seen=new Set(); let count=0;
+  for(const entry of kb){
+    for(const k of entry.keys){
+      const label=k.trim();
+      if(!label||seen.has(label)) continue;
+      seen.add(label);
+      const span=document.createElement("span"); span.className="chip"; span.dataset.q=label; span.textContent=label.length>28?label.slice(0,28)+"…":label; span.title=entry.title;
+      span.addEventListener("click",()=> handleQuery(label));
+      suggestionsEl.appendChild(span);
+      if(++count>=14) break;
+    }
+    if(count>=14) break;
+  }
+}
+function handleQuery(text){
+  addMessage("user", text);
+  addTyping();
+  setTimeout(()=>{ removeTyping(); const match = findAnswer(text, KB); if(match) addMessage("bot", `**${match.title}**\n\n${match.body}`, false, match.images||[]); else addMessage("bot", "I couldn't find a perfect match. Try topics: Engineering, AEC, AI & Technology."); }, 250);
+}
+
+/* ---------- admin: image staging (file & paste) ---------- */
+adminImagesInput.addEventListener("change", (ev)=>{
+  const files = Array.from(ev.target.files || []);
+  const readers = files.map(f => new Promise(res=>{
+    if(!f.type.startsWith("image/")) return res(null);
+    const fr=new FileReader();
+    fr.onload = ()=> res({name:f.name, dataUrl:fr.result, size:f.size, type:f.type});
+    fr.onerror = ()=> res(null);
+    fr.readAsDataURL(f);
+  }));
+  Promise.all(readers).then(results=>{ for(const r of results) if(r) stagingImages.push(r); renderThumbs(); adminImagesInput.value=""; updateSizeNote(); });
+});
+
+// paste-from-clipboard (active only when admin open)
+document.addEventListener('paste', function(e){
+  if(!adminPanel.classList.contains('show')) return;
+  const clipboardData = e.clipboardData || window.clipboardData; if(!clipboardData) return;
+  const items = clipboardData.items; if(!items) return;
+  let found=false; const promises=[];
+  for(let i=0;i<items.length;i++){
+    const it = items[i];
+    if(it.kind==='file' && it.type && it.type.indexOf('image')!==-1){
+      const blob = it.getAsFile();
+      if(!blob) continue;
+      found=true;
+      promises.push(new Promise(res=>{
+        const fr=new FileReader(); fr.onload = ()=> res({name:'pasted-image', dataUrl:fr.result, size:blob.size, type:blob.type}); fr.onerror = ()=> res(null); fr.readAsDataURL(blob);
+      }));
+    } else if(it.type && it.type.indexOf('image')!==-1){
+      const blob = it.getAsFile && it.getAsFile();
+      if(blob) {
+        found=true;
+        promises.push(new Promise(res=>{
+          const fr=new FileReader(); fr.onload = ()=> res({name:'pasted-image', dataUrl:fr.result, size:blob.size, type:blob.type}); fr.onerror = ()=> res(null); fr.readAsDataURL(blob);
+        }));
+      }
+    }
+  }
+  if(found){ e.preventDefault(); Promise.all(promises).then(results=>{ for(const r of results) if(r) stagingImages.push(r); renderThumbs(); updateSizeNote(); }); }
+});
+
+function renderThumbs(){
+  thumbsEl.innerHTML="";
+  stagingImages.forEach((im, idx)=>{
+    const div=document.createElement("div"); div.className="thumb";
+    const img=document.createElement("img"); img.src=im.dataUrl; img.alt=im.name||"";
+    img.addEventListener('click', ()=> openImagePreview(im.dataUrl, im.name));
+    const btn=document.createElement("button"); btn.textContent="×"; btn.title="Remove image";
+    btn.addEventListener("click",()=>{ stagingImages.splice(idx,1); renderThumbs(); updateSizeNote(); });
+    div.appendChild(img); div.appendChild(btn); thumbsEl.appendChild(div);
+  });
+}
+function updateSizeNote(){
+  let est=0; for(const im of stagingImages) est += (im.dataUrl?im.dataUrl.length:0)*2/(1024*1024);
+  if(est>4) sizeNoteEl.textContent = `Staged images est: ${est.toFixed(1)} MB — localStorage (~5MB) may be exceeded. Consider IndexedDB/server.`;
+  else sizeNoteEl.textContent = `Staged images est: ${est.toFixed(1)} MB. Images saved to localStorage as base64 with the entry.`;
+}
+
+/* ---------- selection management ---------- */
+function updateSelectionInfo(){
+  const count = selectedIndices.size;
+  if(count > 0){
+    selectionInfoEl.textContent = `${count} entry/entries selected`;
+    selectionInfoEl.style.display = "block";
+    bulkDeleteBtn.style.display = "";
+  } else {
+    selectionInfoEl.style.display = "none";
+    bulkDeleteBtn.style.display = "none";
+  }
+}
+
+function toggleSelection(index){
+  if(selectedIndices.has(index)){
+    selectedIndices.delete(index);
+  } else {
+    selectedIndices.add(index);
+  }
+  updateSelectionInfo();
+  renderKBList();
+}
+
+selectAllCheckbox.addEventListener("change", (e)=>{
+  selectedIndices.clear();
+  if(e.target.checked){
+    for(let i=0; i<KB.length; i++){
+      selectedIndices.add(i);
+    }
+  }
+  updateSelectionInfo();
+  renderKBList();
+});
+
+bulkDeleteBtn.addEventListener("click", (e)=>{
+  e.preventDefault();
+  if(selectedIndices.size === 0){
+    alert("No entries selected for deletion.");
+    return;
+  }
+  if(!confirm(`Delete ${selectedIndices.size} entry/entries? This cannot be undone.`)) return;
+  
+  // Delete in reverse order to maintain correct indices
+  const indicesToDelete = Array.from(selectedIndices).sort((a,b) => b-a);
+  for(const idx of indicesToDelete){
+    KB.splice(idx, 1);
+  }
+  
+  selectedIndices.clear();
+  selectAllCheckbox.checked = false;
+  saveKB(KB);
+  renderChips(KB);
+  renderKBList();
+  updateSelectionInfo();
+  alert("Entries deleted and saved.");
+});
+
+/* ---------- admin: KB list rendering, edit, delete ---------- */
+function renderKBList(){
+  kbListEl.innerHTML = "";
+  KB.forEach((entry, idx)=>{
+    const item = document.createElement("div"); 
+    item.className = "kb-item" + (selectedIndices.has(idx) ? " selected" : "");
+    
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "checkbox";
+    checkbox.checked = selectedIndices.has(idx);
+    checkbox.addEventListener("change", () => toggleSelection(idx));
+    
+    const meta = document.createElement("div"); meta.className="meta";
+    const title = document.createElement("div"); title.textContent = entry.title; title.style.fontWeight="600";
+    const keys = document.createElement("small"); keys.textContent = entry.keys.slice(0,4).join(", ");
+    meta.appendChild(title); meta.appendChild(keys);
+    
+    const actions = document.createElement("div"); actions.className="kb-actions";
+    const editBtn = document.createElement("button"); editBtn.textContent="Edit"; editBtn.addEventListener("click", (e)=>{ e.stopPropagation(); startEdit(idx); });
+    const delBtn = document.createElement("button"); delBtn.textContent="Delete"; delBtn.addEventListener("click", (e)=>{ e.stopPropagation(); deleteEntry(idx); });
+    actions.appendChild(editBtn); actions.appendChild(delBtn);
+    
+    item.appendChild(checkbox);
+    item.appendChild(meta); 
+    item.appendChild(actions);
+    kbListEl.appendChild(item);
+  });
+}
+
+function startEdit(index){
+  const entry = KB[index];
+  editingIndex = index;
+  selectedIndices.clear();
+  selectAllCheckbox.checked = false;
+  adminKeys.value = entry.keys.join(", ");
+  adminTitle.value = entry.title;
+  adminBody.value = entry.body;
+  stagingImages = (entry.images || []).map(i=>({ name: i.name || 'img', dataUrl: i.dataUrl, size: i.size || 0, type: i.type || 'image' }));
+  renderThumbs(); updateSizeNote();
+  // toggle buttons
+  addEntryBtn.style.display = "none";
+  saveChangesBtn.style.display = ""; cancelEditBtn.style.display = ""; deleteEntryBtn.style.display = "";
+  bulkDeleteBtn.style.display = "none";
+  updateSelectionInfo();
+  adminPanel.scrollTop = adminPanel.scrollHeight;
+}
+
+function cancelEdit(){
+  editingIndex = null;
+  adminKeys.value = ""; adminTitle.value=""; adminBody.value="";
+  stagingImages = []; renderThumbs(); updateSizeNote();
+  addEntryBtn.style.display = ""; saveChangesBtn.style.display = "none"; cancelEditBtn.style.display = "none"; deleteEntryBtn.style.display = "none";
+  updateSelectionInfo();
+}
+
+function deleteEntry(index){
+  if(!confirm("Delete this KB entry? This cannot be undone.")) return;
+  KB.splice(index,1);
+  saveKB(KB);
+  renderChips(KB);
+  renderKBList();
+  cancelEdit();
+}
+
+/* ---------- add / save changes ---------- */
+addEntryBtn.addEventListener("click",(e)=>{ e.preventDefault(); const keysRaw = adminKeys.value; const title = adminTitle.value.trim(); const body = adminBody.value.trim(); if(!keysRaw||!title||!body){ alert("Please fill keys, title and body"); return; } const keys = keysRaw.split(",").map(s=>s.trim()).filter(Boolean); const images = stagingImages.map(s=>({ name:s.name, dataUrl:s.dataUrl, size:s.size, type:s.type })); const entry = { keys, title, body, images }; KB.unshift(entry); saveKB(KB); renderChips(KB); renderKBList(); adminKeys.value=""; adminTitle.value=""; adminBody.value=""; stagingImages=[]; renderThumbs(); updateSizeNote(); alert("Entry added and saved locally."); });
+
+saveChangesBtn.addEventListener("click",(e)=>{ e.preventDefault(); if(editingIndex===null){ alert("No entry selected for editing."); return; } const keysRaw = adminKeys.value; const title = adminTitle.value.trim(); const body = adminBody.value.trim(); if(!keysRaw||!title||!body){ alert("Please fill keys, title and body"); return; } const keys = keysRaw.split(",").map(s=>s.trim()).filter(Boolean); const images = stagingImages.map(s=>({ name:s.name, dataUrl:s.dataUrl, size:s.size, type:s.type })); const entry = { keys, title, body, images }; KB[editingIndex] = entry; saveKB(KB); renderChips(KB); renderKBList(); cancelEdit(); alert("Entry updated."); });
+
+cancelEditBtn.addEventListener("click",(e)=>{ e.preventDefault(); cancelEdit(); });
+
+/* ---------- import / export ---------- */
+exportBtn.addEventListener("click",()=>{ const a=document.createElement("a"); a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(KB,null,2)); a.download="designready_kb.json"; document.body.appendChild(a); a.click(); a.remove(); });
+
+importBtn.addEventListener("click",(e)=>{ e.preventDefault(); importFileInput.click(); });
+importFileInput.addEventListener("change",(ev)=>{ const f = ev.target.files[0]; if(!f) return; const fr=new FileReader(); fr.onload = ()=>{ try{ const parsed = JSON.parse(fr.result); if(!Array.isArray(parsed)) throw new Error("Invalid format"); for(const e of parsed) if(!Array.isArray(e.images)) e.images = []; KB = parsed; selectedIndices.clear(); selectAllCheckbox.checked = false; saveKB(KB); renderChips(KB); renderKBList(); updateSelectionInfo(); alert("KB imported."); } catch(err){ alert("Import failed: "+err.message); } }; fr.readAsText(f); });
+
+/* ---------- admin toggling ---------- */
+toggleAdminBtn.addEventListener("click",()=>{ adminPanel.classList.toggle("show"); if(adminPanel.classList.contains("show")) adminBody.focus(); });
+
+/* ---------- startup / main ---------- */
+formEl.addEventListener("submit",(e)=>{ e.preventDefault(); const val = inputEl.value.trim(); if(!val) return; inputEl.value=""; handleQuery(val); });
+
+window.addEventListener("load", async ()=>{
+  addMessage("bot", `Hello! I'm **DesignReady Automation** — your Vee Technologies assistant.\n\nI can answer questions about Engineering solutions, VeeTechnologies, Projects and more.` );
+  await loadAndRender();
+});
+
+async function loadAndRender(){
+  KB = await loadKB();
+  renderChips(KB);
+  renderKBList();
+  cancelEdit(); // ensure form in add mode
+  updateSelectionInfo();
+}
+</script>
+
+</body>
+</html>
